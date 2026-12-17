@@ -325,6 +325,8 @@ export interface ExtensionSet {
 
 export interface ExtensionListEntry {
   id: string;
+  /** The installed snapshot, independent of any newer approved listing. */
+  registryReleaseId?: string;
   extension: Extension | null;
   extensionSet: ExtensionSet | null;
   registration: ExtensionRegistration | null;
@@ -1443,6 +1445,7 @@ export function createExtensionManager(
         installedExtensionIds.has(id) ||
         ExtensionInitalizer.getInstance().isExtensionRegistered(id),
       pendingInstallation: pendingInstallations.has(id),
+      registryReleaseId: registryInstaller.runningReleaseId(id),
     }));
   };
 
@@ -1803,7 +1806,14 @@ export function createExtensionManager(
 
     let code: string;
     try {
-      code = await fetchSandboxBundle(uploaded.url, manifest.integrity);
+      // The publisher URL defines consent and storage identity. Only the
+      // download moves to the immutable archive for registry installations.
+      const bundle =
+        registryPin && registry?.archiveOrigin
+          ? new URL("/bundles/" + registryPin.releaseId, registry.archiveOrigin)
+              .href
+          : uploaded.url;
+      code = await fetchSandboxBundle(bundle, manifest.integrity);
     } catch (err) {
       return fail(err);
     }
@@ -1811,6 +1821,7 @@ export function createExtensionManager(
     const translation = translations[i18n.language] ?? translations.en;
     const consentBase = {
       extensionId,
+      registryReleaseId: registryPin?.releaseId,
       title: translation.title,
       description: translation.description,
       sourceHost,

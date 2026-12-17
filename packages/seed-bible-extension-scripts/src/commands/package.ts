@@ -38,6 +38,7 @@ export async function runPackage(
   const outDir = path.join(root, "dist", "site");
   await writeSitePackage({
     outDir,
+    projectRoot: root,
     bundle: await readFile(path.join(root, "dist", "standalone", "index.js")),
     meta: info.meta,
     icon: await readIcon(root, info.meta),

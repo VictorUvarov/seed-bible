@@ -29,6 +29,7 @@ export type RegistryStatus =
 
 export interface ExtensionRegistry {
   recordName: string | null;
+  archiveOrigin?: string | null;
   listings: ReadonlySignal<readonly RegistryListing[]>;
   status: ReadonlySignal<RegistryStatus>;
   refresh(): Promise<boolean>;
@@ -60,6 +61,36 @@ function readIndex(key: string): RegistryListing[] | null {
 }
 
 type Records = Pick<CasualOSManager, "listDataByMarker" | "getData">;
+
+/** Load an immutable snapshot by digest, including a historical review whose
+ * address was too long to include the extension ID. Never executes its code. */
+export async function readRegistryRelease(
+  os: Pick<Records, "getData">,
+  recordName: string | null,
+  releaseId: string
+) {
+  if (!recordName || !/^[a-f0-9]{64}$/.test(releaseId)) return null;
+  try {
+    const result = await os.getData(
+      recordName,
+      registryReleaseAddress(releaseId)
+    );
+    if (
+      !result.success ||
+      result.recordName !== recordName ||
+      !result.markers.includes(RELEASE_MARKER)
+    )
+      return null;
+    const release = parseRegistryRelease(result.data);
+    return release &&
+      release.releaseId === releaseId &&
+      (await verifyRegistryRelease(release))
+      ? release
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 async function fetchIndex(os: Records, recordName: string) {
   const index = new Map<string, RegistryListing>();
@@ -94,12 +125,17 @@ async function fetchIndex(os: Records, recordName: string) {
   return index.size === total ? index : null;
 }
 
+declare const __EXTENSION_REGISTRY_ARCHIVE__: string | null;
 declare const __EXTENSION_REGISTRY_RECORD__: string | null | undefined;
 
 export function createExtensionRegistry(
   os: Records,
   recordName: string | null = typeof __EXTENSION_REGISTRY_RECORD__ === "string"
     ? __EXTENSION_REGISTRY_RECORD__
+    : null,
+  archiveOrigin: string | null = typeof __EXTENSION_REGISTRY_ARCHIVE__ ===
+  "string"
+    ? __EXTENSION_REGISTRY_ARCHIVE__
     : null
 ): ExtensionRegistry {
   const key = `seed-bible:extension-registry:v1:${recordName}`;
@@ -194,27 +230,8 @@ export function createExtensionRegistry(
   }
 
   async function getRelease(id: string, releaseId: string) {
-    if (!recordName || !/^[a-f0-9]{64}$/.test(releaseId)) return null;
-    try {
-      const result = await os.getData(
-        recordName,
-        registryReleaseAddress(releaseId)
-      );
-      if (
-        !result.success ||
-        result.recordName !== recordName ||
-        !result.markers.includes(RELEASE_MARKER)
-      )
-        return null;
-      const release = parseRegistryRelease(result.data);
-      return release?.id === id &&
-        release.releaseId === releaseId &&
-        (await verifyRegistryRelease(release))
-        ? release
-        : null;
-    } catch {
-      return null;
-    }
+    const release = await readRegistryRelease(os, recordName, releaseId);
+    return release?.id === id ? release : null;
   }
 
   async function getCurrentRelease(id: string, expectedReleaseId?: string) {
@@ -244,6 +261,7 @@ export function createExtensionRegistry(
 
   return {
     recordName,
+    archiveOrigin,
     listings,
     status,
     refresh,

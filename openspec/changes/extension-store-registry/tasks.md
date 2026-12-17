@@ -10,13 +10,13 @@
 
 ## 2. PR 2 - Public submissions and admin moderation
 
-- [ ] 2.1 Add authenticated submission and status operations with quotas and private storage. Test anonymous denial, cross-publisher isolation and author access to feedback.
-- [ ] 2.2 Verify publisher control for CasualOS and independently hosted sources. Test successful claims, failed challenges and attempts to replace another publisher's listing.
-- [ ] 2.3 Validate and snapshot releases without execution. Test unsafe redirects, size limits, invalid media, missing integrity, changed manifests and duplicate retries.
-- [ ] 2.4 Add publisher CLI submission and status commands. Demonstrate publish, submit, rejection feedback and corrected resubmission against a test record.
-- [ ] 2.5 Build the admin review queue with release details, permission changes and private notes. Verify a reviewer can compare two versions and a publisher cannot read internal notes.
-- [ ] 2.6 Implement approval, rejection and unlisting with server-side authorization and decision history. Test revoked admin access, simultaneous decisions, failed promotion and retry.
-- [ ] 2.7 Add category, feature ordering, artwork and localized copy controls. Verify that featuring grants neither verification nor installation and a new release cannot inherit a hosted badge.
+- [x] 2.1 Add authenticated submission and status operations with quotas and private storage. Test anonymous denial, cross-publisher isolation and author access to feedback.
+- [x] 2.2 Verify publisher control for CasualOS and independently hosted sources. Test successful claims, failed challenges and attempts to replace another publisher's listing.
+- [x] 2.3 Validate and snapshot releases without execution. Test unsafe redirects, size limits, invalid media, missing integrity, changed manifests and duplicate retries.
+- [x] 2.4 Add publisher CLI submission and status commands. Demonstrate publish, submit, rejection feedback and corrected resubmission against a test record.
+- [x] 2.5 Build the admin review queue with release details, permission changes and private notes. Verify a reviewer can compare two versions and a publisher cannot read internal notes.
+- [x] 2.6 Implement approval, rejection and unlisting with server-side authorization and decision history. Test revoked admin access, simultaneous decisions, failed promotion and retry.
+- [x] 2.7 Add category, feature ordering, artwork and localized copy controls. Verify that featuring grants neither verification nor installation and a new release cannot inherit a hosted badge.
 - [ ] 2.8 Repeat the design.md permission and pagination checks on staging and run a two-release pilot. Confirm a signed-out reader sees only the approved release throughout submission, rejection, resubmission, promotion and unlisting.
 
 ## 3. PR 3 - Desktop and mobile storefront

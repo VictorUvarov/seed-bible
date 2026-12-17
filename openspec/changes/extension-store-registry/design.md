@@ -101,3 +101,9 @@ Use the address helpers in `extensionRegistry.ts` and the validators and digest 
 The Extensions pane requests a refresh when opened. The storefront can read `extensions.registry.status` and `extensions.getRegistryCatalog()`, restrict browsing to discoverable entries, and keep installed entries available for management. Pass the displayed release ID to `extensions.installRegistryExtension(id, releaseId)` to confirm the same version. The existing direct-link UI remains independent until PR 3.
 
 Store installations use a tagged non-URL value in the existing per-ID extension sources map. It records the registry name, publisher and last successful release digest. A disabled or different registry leaves that reference intact. Only a matching registry can restore it. Offline catalog caching covers display metadata. Starting a saved release still requires access to its snapshot and bundle.
+
+## PR 2 submission and moderation service
+
+The [deployment guide](../../../server/registry/README.md) covers the private SQLite journal, separate reviewer role record, CLI access and recovery. Web builds that enable the registry now also require `REGISTRY_PUBLIC_ORIGIN`. The reader fetches the bundle from `/bundles/<releaseId>` and verifies its integrity while retaining the publisher URL as the source for identity and consent. Reviewed images use content-addressed archive URLs. Release-specific verification remains a separate decision in the existing reviews record.
+
+The local two-release pilot used the compiled publisher CLI and CasualOS test controllers. Anonymous discovery returned no entries before approval, version one during review, rejection and correction, version two after promotion and no entries after unlisting. The author received feedback without private notes. Deployment-specific staging checks remain open under task 2.8.

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Extension review · Seed Bible</title>
+    <link rel="stylesheet" href="/admin.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Seed Bible</strong>
+      <h1>Extension review</h1>
+      <button id="refresh" type="button">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M20 11a8 8 0 1 0 -2 6M20 4v7h-7" />
+        </svg>
+        Refresh
+      </button>
+    </header>
+    <div role="status" id="message">Loading submissions…</div>
+    <div id="workspace">
+      <nav aria-label="Extension queue">
+        <select id="filter" aria-label="Show extensions">
+          <option value="pending">Pending review</option>
+          <option value="approved">Published</option>
+          <option value="builtin">Built-in</option>
+          <option value="all">All extensions</option>
+        </select>
+        <input
+          id="search"
+          type="search"
+          aria-label="Search queue"
+          placeholder="Find an extension or publisher"
+        />
+        <div id="items"></div>
+      </nav>
+      <main>
+        <button type="button" id="back">← Queue</button>
+        <div id="review"></div>
+      </main>
+    </div>
+    <template id="submission">
+      <div class="identity">
+        <div>
+          <h2 tabindex="-1"></h2>
+          <p id="subtitle"></p>
+        </div>
+      </div>
+      <div id="release">
+        <p id="description" dir="auto"></p>
+        <dl id="origin"></dl>
+        <h3>Access comparison</h3>
+        <table aria-label="Changes to requested access">
+          <thead>
+            <tr>
+              <td></td>
+              <th scope="col" id="current"></th>
+              <th scope="col" id="candidate"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <details id="manifest">
+          <summary>Release and integrity</summary>
+          <dl></dl>
+          <pre></pre>
+        </details>
+        <details id="media"><summary>Media and translations</summary></details>
+      </div>
+      <details id="history"><summary>Decision history</summary></details>
+      <form>
+        <fieldset>
+          <legend>Store listing</legend>
+          <div class="fields">
+            <label
+              >Category
+              <select name="category">
+                <option value="study">Study</option>
+                <option value="visual">Visual guides</option>
+                <option value="games">Games</option>
+                <option value="media">Media</option>
+                <option value="tools">Tools</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label class="check"
+              ><input type="checkbox" name="feature" /> Feature in the
+              store</label
+            >
+          </div>
+          <fieldset id="promotion" hidden disabled>
+            <label
+              >Display order (lowest first)<input
+                name="rank"
+                type="number"
+                required
+                min="0"
+            /></label>
+            <label
+              >Artwork URL<input
+                name="artwork"
+                type="url"
+                placeholder="https://"
+                pattern="https://.+"
+                required
+            /></label>
+            <div id="copy"></div>
+            <button id="add" type="button">Add translation</button>
+          </fieldset>
+        </fieldset>
+        <label id="private"
+          >Internal notes <small>Only reviewers can read these.</small>
+          <textarea maxlength="4000" name="notes" rows="2"></textarea>
+        </label>
+        <div id="actions"></div>
+      </form>
+    </template>
+    <dialog aria-labelledby="title">
+      <h2 id="title"></h2>
+      <small id="confirmation-release"></small>
+      <p id="effect"></p>
+      <form id="confirm">
+        <label id="feedback"
+          >Feedback for the publisher<textarea
+            maxlength="4000"
+            rows="4"
+            name="feedback"
+            required
+          ></textarea>
+        </label>
+        <div class="buttons">
+          <button id="cancel" type="button">Cancel</button>
+          <button id="send" type="submit"></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

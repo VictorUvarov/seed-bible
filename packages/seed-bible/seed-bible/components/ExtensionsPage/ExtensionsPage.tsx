@@ -1,5 +1,6 @@
 import { EmptyState } from "../EmptyState/EmptyState";
 import "./ExtensionsPage.css";
+import { extensionReviewAddress } from "../../managers/ExtensionReviewsManager";
 import { useSignal } from "@preact/signals";
 import type { SeedBibleState } from "../../managers/SeedBibleStateManager";
 import {
@@ -72,7 +73,11 @@ function ExtensionCard(props: {
   const url = extension && "url" in extension ? extension.url : null;
   const uploader = useExtensionUploader(state.extensions, entry.id, url);
   const builtIn = catalog.isBuiltIn(entry);
-  const review = useExtensionReview(state.extensionReviews, entry.id, builtIn);
+  const review = useExtensionReview(
+    state.extensionReviews,
+    extensionReviewAddress(entry.id, entry.registryReleaseId),
+    builtIn
+  );
   let sourceHost: string | null = null;
   try {
     sourceHost = url ? new URL(url).host : null;

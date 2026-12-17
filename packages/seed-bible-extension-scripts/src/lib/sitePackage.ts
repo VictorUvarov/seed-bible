@@ -1,15 +1,18 @@
 import { createHash } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { ExtensionProjectMeta } from "./project.js";
 import { withScreenshotSrcs, type ImageFile } from "./images.js";
 
 export const SET_FILE = "extension-set.json";
+const PROOF_FILE = "seed-bible-verification.txt";
 export const DEFAULT_APP_URL = "https://seedbible.org/";
 
 export interface SitePackageOptions {
   /** Where to write the folder. Emptied first. */
   outDir: string;
+  /** Optional project root containing the publisher's public challenge response. */
+  projectRoot?: string;
   /** The built sandboxed bundle. */
   bundle: Uint8Array;
   meta: ExtensionProjectMeta;
@@ -72,10 +75,13 @@ export async function writeSitePackage(
     ],
   };
 
+  const proof = await readVerificationProof(options.projectRoot);
+
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
   const files: Record<string, string | Uint8Array> = {
     [bundleFile]: bundle,
+    ...(proof && { [PROOF_FILE]: proof }),
     ...(icon && iconFile && { [iconFile]: icon.bytes }),
     [SET_FILE]: `${JSON.stringify(set, null, 2)}\n`,
     "index.html": installPage(meta, options.appUrl ?? DEFAULT_APP_URL, iconUrl),
@@ -92,6 +98,23 @@ export async function writeSitePackage(
   return { files: Object.keys(files) };
 }
 
+// Read from the project on each build so rotating or removing a proof
+// takes effect on the next deployment.
+async function readVerificationProof(root?: string) {
+  if (!root) return;
+  let proof: string;
+  try {
+    proof = (await readFile(path.join(root, PROOF_FILE), "utf8")).trim();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw error;
+  }
+  if (!/^[a-f0-9]{64}$/.test(proof)) {
+    throw new Error(`Expected the public challenge value in ${PROOF_FILE}.`);
+  }
+  return proof;
+}
+
 function hashedName(prefix: string, image: ImageFile): string {
   const hash = createHash("sha256")
     .update(image.bytes)
@@ -106,6 +129,9 @@ function hashedName(prefix: string, image: ImageFile): string {
 // their contents, so they can be cached for good.
 const HEADERS = `/${SET_FILE}
   Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
+
+/${PROOF_FILE}
   Cache-Control: no-cache
 
 /*.js

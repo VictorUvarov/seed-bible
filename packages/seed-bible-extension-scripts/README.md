@@ -12,8 +12,8 @@ npm install --save-dev seed-bible-extension-scripts
 npx seed-bible-extension-scripts --help
 ```
 
-Every command runs from the root of an extension project: the folder with
-`extension.json` in it.
+Run project commands from the folder with `extension.json` in it. Registry
+commands also work elsewhere when you provide the extension ID explicitly.
 
 ## Two kinds of extension
 
@@ -154,9 +154,9 @@ of its own that the manifest names. Each local screenshot is uploaded too,
 and its `src` is replaced with the uploaded link, keeping its caption and
 position in the list. Full `https:` image links stay as they are. So
 to release an update, bump `version` in `extension.json` and run `publish`
-again. People who installed it get the new version the next time they open
-Seed Bible. Each extension has its own link, so publishing one never
-replaces another.
+again. People who installed from that link get the new version the next
+time they open Seed Bible. Store installations follow approved releases.
+Each extension has its own link, so publishing one never replaces another.
 
 The first run asks for your Seed Bible account's email and the code it
 sends you, then prints a `SEED_BIBLE_RECORD_KEY`. Save it as an
@@ -166,6 +166,59 @@ account. `--dry-run` still builds and checks the extension, then prints the
 manifest without uploading anything. Its bundle URL is empty and local image
 paths remain unchanged; the output notes that uploaded links would be filled
 in when publishing.
+
+### Submit a release for store review
+
+Publishing gives you a direct install link. To request a public listing,
+submit the **extension set URL** printed by `publish` using the same account.
+The store keeps the previous approved release available during review.
+
+Set `SEED_BIBLE_REGISTRY_URL` to the trusted HTTPS origin supplied by your
+registry operator. The CLI sends your CasualOS session to this origin.
+Use a local HTTP origin on `127.0.0.1` only for development. The CLI
+prompts for your email and login code in a terminal. In automation, supply
+`SEED_BIBLE_SESSION_KEY` as a secret for the registry command only.
+The record key used for publishing cannot identify a reviewer or publisher.
+
+```bash
+export SEED_BIBLE_REGISTRY_URL='https://registry.example.org'
+npx seed-bible-extension-scripts publish
+# Replace this example with the set URL from publish. Keep the quotes.
+SOURCE='https://auth.seedbible.org/api/v2/records/data?recordName=your-id&address=extension-sets%2Fverse-art'
+npx seed-bible-extension-scripts submit "$SOURCE" --category visual
+npx seed-bible-extension-scripts status
+npx seed-bible-extension-scripts status 'submission-id'
+```
+
+`submit` reads the ID from `extension.json`. Use `--id verse-art` to supply
+it directly. Choose `study`, `visual`, `games`, `media`, `tools` or `other`
+(the default). Save the submission ID from the JSON response. Retrying an
+unchanged pending release returns its existing ID. To address rejection
+feedback, correct the release, bump its version, publish and submit again.
+Use `status` to compare submission IDs, sourced extension IDs, release digests
+and outcomes. A `publishing` status means an admin approved the submission
+and publication is awaiting confirmation. You can check again without resubmitting.
+
+For a site you host yourself, publish the output of `package`, then run
+
+```bash
+SOURCE='https://example.org/verse-art/extension-set.json'
+npx seed-bible-extension-scripts challenge "$SOURCE"
+```
+
+Save only the returned `challenge` value in `seed-bible-verification.txt`
+beside your project's `extension.json`. This proof is public. If you use
+the generated GitHub Pages workflow, commit the file so every build can
+include it. Run `package` and deploy again. Check that the returned
+`url` serves the proof beside the extension set, then run `submit` with
+the same source URL and account.
+
+### `admin`
+
+Authorized reviewers can run `npx seed-bible-extension-scripts admin`
+with the same registry settings. Open the private, single-use link printed
+in the terminal on that computer. The CLI keeps your CasualOS session
+outside the browser. Stop the local server with Ctrl+C when you finish.
 
 ### `dev`
 
@@ -271,8 +324,8 @@ own server. Two things matter:
    tab and look at the console and network requests.
 
 To release an update, bump `version` in `extension.json`, then deploy
-again. People who installed it get the new version the next time they open
-Seed Bible. They're only asked again if it needs a permission they haven't
+again. People who installed from that link get the new version the next
+time they open Seed Bible. Store installations follow approved releases. They're only asked again if it needs a permission they haven't
 already allowed.
 
 ## Troubleshooting

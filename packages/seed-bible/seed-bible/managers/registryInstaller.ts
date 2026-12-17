@@ -75,6 +75,7 @@ export function createRegistryInstaller({
         throw new Error("Registry installation canceled.");
       }
       sources.commitRegistryRelease(extensionId, registryPin, staged.commit);
+      runningReleases.set(extensionId, registryPin.releaseId);
     } catch (err) {
       staged.discard();
       if (isCurrent()) rollback();
@@ -105,7 +106,6 @@ export function createRegistryInstaller({
         !stillWanted()
       )
         return false;
-      runningReleases.set(id, pin.releaseId);
       // A fallback is already installed. Only a current approval can
       // replace direct provenance or record a new installation.
       if (mode === "current") await onInstalled(id);
@@ -166,6 +166,7 @@ export function createRegistryInstaller({
       runRegistryInstall(id, expectedReleaseId),
     restore: (id: string, pin: RegistryPin) =>
       runRegistryInstall(id, undefined, pin),
+    runningReleaseId: (id: string) => runningReleases.get(id),
     isRunning: (id: string) => runningReleases.has(id),
     isInstalling: (id: string) => installing.has(id),
     protectsSource: (id: string) => installing.has(id) || sources.hasPin(id),

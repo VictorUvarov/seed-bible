@@ -119,6 +119,24 @@ describe("registry installations", () => {
     };
   }
 
+  it("downloads the approved archive while retaining the publisher consent identity", async () => {
+    const { registry, listing, extension, manager, main } = await setup();
+    registry.archiveOrigin = "https://archive.example.org";
+    const original = await fetch(extension.url);
+    const download = vi.mocked(fetch);
+    download.mockReset().mockImplementation(async (url) => {
+      if (url === "https://archive.example.org/bundles/" + listing.releaseId)
+        return original;
+      throw new Error("Publisher file was removed.");
+    });
+    expect(await manager.installRegistryExtension(id)).toBe(true);
+    expect(main).toHaveBeenCalledOnce();
+    expect(h.consent).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceHost: new URL(extension.url).host })
+    );
+    expect(download).not.toHaveBeenCalledWith(extension.url, expect.anything());
+  });
+
   it("merges only present built-ins and listed hosted identities without executing anything", async () => {
     const { registry, manager, main, hidden, getData } = await setup();
     await registry.refresh();

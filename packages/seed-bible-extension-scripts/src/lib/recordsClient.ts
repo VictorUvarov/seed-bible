@@ -175,10 +175,27 @@ export function recordDataUrl(
 export async function bootstrapRecordKey(
   client: RecordsClient
 ): Promise<string> {
+  const login = await signIn(client);
+  client.sessionKey = login.sessionKey;
+  const createdKey = await client.createRecordKey({
+    recordName: login.userId,
+    policy: "subjectless",
+  });
+  if (!createdKey.success) {
+    throw new Error(
+      `Failed to create a record key: ${createdKey.errorCode} ${createdKey.errorMessage}`
+    );
+  }
+
+  return createdKey.recordKey;
+}
+
+/** Sign in for one operation without creating a reusable record key. */
+export async function signIn(client: RecordsClient) {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
     const email = await rl.question(
-      "No SEED_BIBLE_RECORD_KEY set. Enter the email address for your Seed Bible account: "
+      "Enter the email address for your Seed Bible account: "
     );
 
     const loginRequest = await client.requestLogin({
@@ -205,19 +222,7 @@ export async function bootstrapRecordKey(
       );
     }
 
-    client.sessionKey = completedLogin.sessionKey;
-
-    const createdKey = await client.createRecordKey({
-      recordName: completedLogin.userId,
-      policy: "subjectless",
-    });
-    if (!createdKey.success) {
-      throw new Error(
-        `Failed to create a record key: ${createdKey.errorCode} ${createdKey.errorMessage}`
-      );
-    }
-
-    return createdKey.recordKey;
+    return completedLogin;
   } finally {
     rl.close();
   }

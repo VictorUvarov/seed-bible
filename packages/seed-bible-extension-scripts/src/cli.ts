@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { Command } from "commander";
+import { Command, Option } from "commander";
 import { runCheck } from "./commands/check.js";
 import { runTest } from "./commands/test.js";
 import { runBuild } from "./commands/build.js";
@@ -7,6 +7,12 @@ import { runDev } from "./commands/dev.js";
 import { runLint } from "./commands/lint.js";
 import { runPublish } from "./commands/publish.js";
 import { runPackage } from "./commands/package.js";
+import {
+  runAdmin,
+  runChallenge,
+  runStatus,
+  runSubmit,
+} from "./commands/registry.js";
 
 const program = new Command();
 
@@ -78,6 +84,44 @@ program
   )
   .action(async (opts: { dryRun?: boolean }) => {
     process.exitCode = await runPublish({ dryRun: Boolean(opts.dryRun) });
+  });
+
+program
+  .command("submit <source>")
+  .description("Submit a published extension set URL for store review.")
+  .option("--id <id>", "extension ID in the set (defaults to extension.json)")
+  .addOption(
+    new Option("--category <category>", "proposed store category")
+      .choices(["study", "visual", "games", "media", "tools", "other"])
+      .default("other")
+  )
+  .action(async (source: string, opts: { id?: string; category: string }) => {
+    await runSubmit(source, opts);
+  });
+
+program
+  .command("status [submissionId]")
+  .description(
+    "Read your submission history or one submission and its feedback."
+  )
+  .action(async (submissionId?: string) => {
+    await runStatus(submissionId);
+  });
+
+program
+  .command("challenge <source>")
+  .description(
+    "Request proof-of-control instructions for an independently hosted set."
+  )
+  .action(async (source: string) => {
+    await runChallenge(source);
+  });
+
+program
+  .command("admin")
+  .description("Serve the private registry review queue on this computer.")
+  .action(async () => {
+    await runAdmin();
   });
 
 program

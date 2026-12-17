@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { JSDOM } from "jsdom";
@@ -29,6 +29,29 @@ describe("the hostable package", () => {
   afterEach(() => rm(outDir, { recursive: true, force: true }));
 
   const read = (name: string) => readFile(path.join(outDir, name), "utf-8");
+
+  it("publishes the project proof on every rebuild and removes it when revoked", async () => {
+    const proof = "seed-bible-verification.txt";
+    const site = path.join(outDir, "dist", "site");
+    const build = () =>
+      writeSitePackage({ outDir: site, projectRoot: outDir, bundle, meta });
+    const file = path.join(outDir, proof);
+    const deployed = path.join(site, proof);
+    expect((await build()).files).not.toContain(proof);
+    await writeFile(file, "a".repeat(64) + "\n");
+    for (let pass = 0; pass < 2; pass++) {
+      expect((await build()).files).toContain(proof);
+      expect(await readFile(deployed, "utf8")).toBe("a".repeat(64));
+    }
+    await writeFile(file, "b".repeat(64));
+    await build();
+    expect(await readFile(deployed, "utf8")).toBe("b".repeat(64));
+    await rm(file);
+    await build();
+    expect(await readdir(site)).not.toContain(proof);
+    await writeFile(file, "a value other than the challenge");
+    await expect(build()).rejects.toThrow("public challenge");
+  });
 
   it("links the bundle relative to the set, pinned to its hash", async () => {
     const set = JSON.parse(await read("extension-set.json"));

@@ -21,6 +21,19 @@ import { htmlMetaAssetsPlugin } from "./script/lib/vite-plugin-html-meta-assets"
 import { inlineCriticalCssPlugin } from "./script/lib/vite-plugin-inline-critical-css";
 import { nativeShellPlugin } from "./script/lib/vite-plugin-native-shell";
 
+const archive = process.env.REGISTRY_PUBLIC_ORIGIN?.trim();
+if (
+  process.env.EXTENSION_REGISTRY_RECORD_NAME?.trim() &&
+  (!archive ||
+    !URL.canParse(archive) ||
+    new URL(archive).protocol !== "https:" ||
+    new URL(archive).origin + "/" !== new URL(archive).href)
+) {
+  throw new Error(
+    "Set REGISTRY_PUBLIC_ORIGIN to the HTTPS archive origin when enabling the extension registry."
+  );
+}
+
 // Directories outside `packages/` that hold an out-of-tree extension under
 // active development (see `seed-bible-extension-scripts dev`). Empty by
 // default — every normal dev/build run is unaffected. When set, the dev
@@ -209,6 +222,7 @@ export default defineConfig(({ isSsrBuild, mode }) => ({
 
     __BRANDING_CONFIG__: JSON.stringify(brandingConfig),
 
+    __EXTENSION_REGISTRY_ARCHIVE__: JSON.stringify(archive || null),
     __EXTENSION_REGISTRY_RECORD__: JSON.stringify(
       process.env.EXTENSION_REGISTRY_RECORD_NAME?.trim() || null
     ),
